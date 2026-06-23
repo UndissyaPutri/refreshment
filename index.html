@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Analytics</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0f1117;
+    --surface: #181c27;
+    --surface2: #1f2335;
+    --border: rgba(255,255,255,0.07);
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --accent: #6366f1;
+    --accent2: #22d3ee;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* SIDEBAR */
+  .layout { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 10;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 20px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .logo-mark {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .logo-text { font-size: 15px; font-weight: 600; color: var(--text); }
+
+  .nav-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--muted);
+    padding: 0 20px; margin-bottom: 6px; margin-top: 12px;
+  }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 20px; font-size: 13.5px; color: var(--muted);
+    cursor: pointer; transition: all 0.15s; text-decoration: none;
+    border-left: 2px solid transparent;
+  }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .nav-item.active {
+    color: var(--accent); border-left-color: var(--accent);
+    background: rgba(99,102,241,0.08);
+    font-weight: 500;
+  }
+  .nav-icon { font-size: 16px; width: 18px; text-align: center; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+  }
+  .user-row {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: #fff;
+    flex-shrink: 0;
+  }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role { font-size: 11px; color: var(--muted); }
+
+  /* MAIN */
+  .main { margin-left: 220px; flex: 1; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky; top: 0; z-index: 5;
+  }
+  .topbar-left h1 { font-size: 17px; font-weight: 600; }
+  .topbar-left p { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+  .topbar-right { display: flex; gap: 10px; align-items: center; }
+
+  .btn {
+    padding: 7px 14px; border-radius: 8px; font-size: 13px;
+    font-weight: 500; cursor: pointer; border: none; transition: all 0.15s;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-ghost {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+  .btn-primary {
+    background: var(--accent); color: #fff;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+
+  .period-badge {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 12px; font-size: 12px;
+    color: var(--muted); font-family: 'DM Mono', monospace;
+  }
+
+  /* CONTENT */
+  .content { padding: 24px 28px; }
+
+  /* METRICS */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .metric-card:hover { border-color: rgba(255,255,255,0.14); }
+  .metric-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .metric-card.c-indigo::before { background: var(--accent); }
+  .metric-card.c-cyan::before { background: var(--accent2); }
+  .metric-card.c-green::before { background: var(--success); }
+  .metric-card.c-amber::before { background: var(--warning); }
+
+  .metric-label { font-size: 11.5px; color: var(--muted); margin-bottom: 8px; font-weight: 500; letter-spacing: 0.2px; }
+  .metric-value { font-size: 26px; font-weight: 600; color: var(--text); line-height: 1; margin-bottom: 8px; }
+  .metric-delta {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 500;
+    padding: 3px 8px; border-radius: 20px;
+  }
+  .delta-up { background: rgba(16,185,129,0.12); color: var(--success); }
+  .delta-dn { background: rgba(239,68,68,0.12); color: var(--danger); }
+
+  /* CHARTS ROW */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+  }
+  .card-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card-badge {
+    font-size: 11px; padding: 3px 9px; border-radius: 20px;
+    background: rgba(99,102,241,0.15); color: var(--accent);
+    font-weight: 500; white-space: nowrap;
+  }
+
+  .chart-wrap { position: relative; height: 220px; }
+
+  /* BOTTOM ROW */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    text-align: left; font-size: 11px; font-weight: 600;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;
+    padding: 0 0 10px; border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    padding: 11px 0; border-bottom: 1px solid var(--border);
+    font-size: 13px; color: var(--text);
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table td.right { text-align: right; font-family: 'DM Mono', monospace; font-size: 12.5px; }
+
+  .status-dot {
+    display: inline-block; width: 7px; height: 7px;
+    border-radius: 50%; margin-right: 7px;
+  }
+  .dot-green { background: var(--success); }
+  .dot-amber { background: var(--warning); }
+  .dot-red { background: var(--danger); }
+
+  /* PRODUCT BARS */
+  .prod-list { display: flex; flex-direction: column; gap: 14px; }
+  .prod-item { display: flex; flex-direction: column; gap: 5px; }
+  .prod-row { display: flex; justify-content: space-between; font-size: 12.5px; }
+  .prod-name { color: var(--text); }
+  .prod-pct { color: var(--muted); font-family: 'DM Mono', monospace; font-size: 12px; }
+  .bar-bg {
+    height: 5px; background: rgba(255,255,255,0.06);
+    border-radius: 3px; overflow: hidden;
+  }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+
+  /* SPARKLINES IN TABLE */
+  .spark { display: inline-block; width: 50px; height: 20px; vertical-align: middle; }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; }
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-row, .bottom-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">📊</div>
+      <span class="logo-text">Analytix</span>
+    </div>
+
+    <span class="nav-label">Utama</span>
+    <a class="nav-item active" href="#">
+      <span class="nav-icon">⊞</span> Dashboard
+    </a>
+    <a class="nav-item" href="#">
+      <span class="nav-icon">📈</span> Penjualan
+    </a>
+    <a class="nav-item" href="#">
+      <span class="nav-icon">👥</span> Pelanggan
+    </a>
+    <a class="nav-item" href="#">
+      <span class="nav-icon">📦</span> Produk
+    </a>
+
+    <span class="nav-label">Laporan</span>
+    <a class="nav-item" href="#">
+      <span class="nav-icon">📋</span> Ringkasan
+    </a>
+    <a class="nav-item" href="#">
+      <span class="nav-icon">⬇</span> Ekspor
+    </a>
+
+    <span class="nav-label">Sistem</span>
+    <a class="nav-item" href="#">
+      <span class="nav-icon">⚙</span> Pengaturan
+    </a>
+
+    <div class="sidebar-footer">
+      <div class="user-row">
+        <div class="avatar">AK</div>
+        <div class="user-info">
+          <div class="user-name">Admin Kapas</div>
+          <div class="user-role">Super Admin</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Dashboard</h1>
+        <p>Selamat datang kembali, Admin 👋</p>
+      </div>
+      <div class="topbar-right">
+        <span class="period-badge">Q2 2025 · Apr – Jun</span>
+        <button class="btn btn-ghost">↓ Ekspor</button>
+        <button class="btn btn-primary">+ Laporan Baru</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- METRICS -->
+      <div class="metrics-grid">
+        <div class="metric-card c-indigo">
+          <div class="metric-label">Total Revenue</div>
+          <div class="metric-value">Rp 4,28M</div>
+          <span class="metric-delta delta-up">▲ 12% vs Q1</span>
+        </div>
+        <div class="metric-card c-cyan">
+          <div class="metric-label">Pelanggan Baru</div>
+          <div class="metric-value">1.340</div>
+          <span class="metric-delta delta-up">▲ 8% vs Q1</span>
+        </div>
+        <div class="metric-card c-green">
+          <div class="metric-label">Rata-rata Order</div>
+          <div class="metric-value">Rp 319K</div>
+          <span class="metric-delta delta-dn">▼ 3% vs Q1</span>
+        </div>
+        <div class="metric-card c-amber">
+          <div class="metric-label">Churn Rate</div>
+          <div class="metric-value">2,1%</div>
+          <span class="metric-delta delta-up">▼ 0.4pp lebih baik</span>
+        </div>
+      </div>
+
+      <!-- CHARTS ROW -->
+      <div class="charts-row">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Revenue Bulanan</div>
+              <div class="card-sub">6 bulan terakhir · dalam juta rupiah</div>
+            </div>
+            <span class="card-badge">+12% YoY</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="lineChart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Komposisi Produk</div>
+              <div class="card-sub">Berdasarkan revenue</div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="donutChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM ROW -->
+      <div class="bottom-row">
+
+        <!-- TRANSACTIONS TABLE -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Transaksi Terbaru</div>
+              <div class="card-sub">Update real-time</div>
+            </div>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Pelanggan</th>
+                <th>Produk</th>
+                <th>Status</th>
+                <th class="right">Nilai</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Andi Setiawan</td>
+                <td style="color:var(--muted)">Laptop ProX</td>
+                <td><span class="status-dot dot-green"></span>Sukses</td>
+                <td class="right">Rp 2,4jt</td>
+              </tr>
+              <tr>
+                <td>Rina Puspita</td>
+                <td style="color:var(--muted)">Sepatu V2</td>
+                <td><span class="status-dot dot-green"></span>Sukses</td>
+                <td class="right">Rp 890K</td>
+              </tr>
+              <tr>
+                <td>Budi Hartono</td>
+                <td style="color:var(--muted)">Kopi 250g</td>
+                <td><span class="status-dot dot-amber"></span>Pending</td>
+                <td class="right">Rp 1,1jt</td>
+              </tr>
+              <tr>
+                <td>Siti Marlina</td>
+                <td style="color:var(--muted)">Kemeja Slim</td>
+                <td><span class="status-dot dot-red"></span>Gagal</td>
+                <td class="right">Rp 340K</td>
+              </tr>
+              <tr>
+                <td>Doni Raharjo</td>
+                <td style="color:var(--muted)">Charger 65W</td>
+                <td><span class="status-dot dot-green"></span>Sukses</td>
+                <td class="right">Rp 720K</td>
+              </tr>
+              <tr>
+                <td>Maya Indah</td>
+                <td style="color:var(--muted)">Laptop ProX</td>
+                <td><span class="status-dot dot-green"></span>Sukses</td>
+                <td class="right">Rp 2,4jt</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- TOP PRODUCTS -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Top 5 Produk</div>
+              <div class="card-sub">Berdasarkan persentase penjualan</div>
+            </div>
+          </div>
+          <div class="prod-list" id="prodList"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const prods = [
+  { name: 'Laptop ProX', pct: 82, color: '#6366f1' },
+  { name: 'Sepatu Lari V2', pct: 67, color: '#22d3ee' },
+  { name: 'Kopi Arabika 250g', pct: 54, color: '#10b981' },
+  { name: 'Kemeja Slim Fit', pct: 41, color: '#f59e0b' },
+  { name: 'Charger Fast 65W', pct: 29, color: '#a78bfa' },
+];
+
+const list = document.getElementById('prodList');
+prods.forEach(p => {
+  list.innerHTML += `
+    <div class="prod-item">
+      <div class="prod-row">
+        <span class="prod-name">${p.name}</span>
+        <span class="prod-pct">${p.pct}%</span>
+      </div>
+      <div class="bar-bg">
+        <div class="bar-fill" style="width:${p.pct}%;background:${p.color}"></div>
+      </div>
+    </div>`;
+});
+
+const gridColor = 'rgba(255,255,255,0.05)';
+const tickColor = '#6b7280';
+Chart.defaults.color = tickColor;
+Chart.defaults.font.family = 'Inter, sans-serif';
+Chart.defaults.font.size = 11.5;
+
+new Chart(document.getElementById('lineChart'), {
+  type: 'line',
+  data: {
+    labels: ['Jan','Feb','Mar','Apr','Mei','Jun'],
+    datasets: [
+      {
+        label: 'Revenue',
+        data: [1200,1450,1380,1620,1890,1770],
+        borderColor: '#6366f1',
+        backgroundColor: 'rgba(99,102,241,0.08)',
+        fill: true, tension: 0.4,
+        pointRadius: 4,
+        pointBackgroundColor: '#6366f1',
+        borderWidth: 2,
+      },
+      {
+        label: 'Target',
+        data: [1300,1300,1500,1500,1700,1700],
+        borderColor: 'rgba(255,255,255,0.15)',
+        borderDash: [5,4],
+        pointRadius: 0,
+        borderWidth: 1.5,
+        fill: false,
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: {
+        labels: { boxWidth: 10, padding: 14 }
+      },
+      tooltip: {
+        backgroundColor: '#1f2335',
+        borderColor: 'rgba(255,255,255,0.1)',
+        borderWidth: 1,
+        callbacks: {
+          label: c => ' Rp ' + Math.round(c.parsed.y).toLocaleString('id-ID') + ' jt'
+        }
+      }
+    },
+    scales: {
+      x: { grid: { color: gridColor }, border: { display: false } },
+      y: {
+        grid: { color: gridColor }, border: { display: false },
+        ticks: { callback: v => 'Rp ' + v + 'jt' }
+      }
+    }
+  }
+});
+
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Elektronik','Fashion','Makanan','Lainnya'],
+    datasets: [{
+      data: [38, 27, 22, 13],
+      backgroundColor: ['#6366f1','#22d3ee','#10b981','#6b7280'],
+      borderWidth: 0,
+      hoverOffset: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '70%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { padding: 14, boxWidth: 10 }
+      },
+      tooltip: {
+        backgroundColor: '#1f2335',
+        borderColor: 'rgba(255,255,255,0.1)',
+        borderWidth: 1,
+        callbacks: { label: c => ' ' + c.label + ': ' + c.parsed + '%' }
+      }
+    }
+  }
+});
+</script>
+
+</body>
+</html>
